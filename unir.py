@@ -5,8 +5,47 @@ import pandas as pd
 import other_ui as ui
 import os
 import time
-
-
+#
+#
+def get_dataframes():
+    """
+    Función que itera los diccionarios y coloca los dataframes faltantes en ss.unir_loaded_dataframes
+    Todos los diccionarios tienen el mismo key, su item es el que cambia
+        Diccionarios:
+        - ss.dataframes: su item es el archivo df, ruta u otro
+        - ss.unir_loaded_dataframes: dict principal, se le pasa el dataframe del anterior.
+        - unir_read_config: contiene la hoja preferia a leer
+    """
+    ss = st.session_state
+    
+    ##Añadimos a ss.unir los dataframes, con la hoja respectiva, no leídos anteriormente:
+    for df_name, df in ss.unir_loaded_dataframes.items(): ##Iteramos los df
+        sheet = ss.unir_read_config[df_name]
+        if not isinstance(df, pd.DataFrame): ##Si nos falta un df, lo leemos
+            variable = ss.dataframes[df_name] ##En dataframes contiene name-df, sea el último un archivo de bytes, ruta, otro
+            ss.unir_loaded_dataframes[df_name] = core.load_file(variable, hoja= sheet)
+        # print(f"DF: {isinstance(df,pd.DataFrame)}")
+    return
+#
+#
+def get_data_bounds(firstrow="Auto",lastrow="Auto"):
+    """
+    Función encargada de asignar los first & lastrow.
+        Usa selectboxes en el código principal para posteriormente detectarlos
+        
+        -"Auto" = core.fix_header()
+        - Los otros aún no se han creado
+    """
+    ss = st.session_state
+    
+    for df_name, df in ss.unir_loaded_dataframes.items():
+        if firstrow == "Auto":
+            df = core.ReporteDf(df, name=df_name).fix_header().df
+            ss.unir_loaded_dataframes[df_name] = df
+    
+    return
+#
+#
 def unir_render():
     ss = st.session_state
     col_title1, col_title2 = st.columns(2)
@@ -96,15 +135,29 @@ def unir_render():
     
     ##Cargamos los archivos; esto varía según los componentes interactivos anteriores
     df= core.load_file(df_st_object, hoja=sheet)
-    core_object = core.ReporteDf(df, name=df_name).fix_header()
-    core_object.fix_dates()
-    core_object.fix_numbers()
-    df = core_object.df
+    
     ui.vista_previa(df, titulo=df_name, key= "df_var_shown", n_max=len(df))
     
     ##Tratamos de actualizar loaded_dataframes
     ss.unir_loaded_dataframes[df_name] = df ##Esto guarda el df anterior/ visualizado en el ss, para actualizar básicamente
-
+    
+    ##Colocamos los parámetros para detectar firstrow, lastrow, first column, lastcolumn
+    with st.container():
+        st.write("Determine the range of your tables")
+        col_selectboxes_1, col_selectboxes_2 = st.columns(2)
+        with col_selectboxes_1:
+            selectbox_firstrow = st.selectbox(label="Firstrow", 
+                options=["Auto","Specific word", "Specific row number","First cell with data"],
+                key = "selectbox_firstrow",
+                on_change ="ignore"
+            )
+        with col_selectboxes_2:
+            selectbox_lastrow = st.selectbox(label="Lastrow",
+                options=["Auto","Specific word","Specific row number","First empty row"],
+                key = "selectbox_lastrow",
+                on_change="ignore"
+            )
+    
     st.divider()
     
     #Unimos
@@ -115,20 +168,15 @@ def unir_render():
     ##Columnas con botón Run & toggle para colocar indicador
     button_run = st.button(label="Unir Archivo", key="unir_button_run", width=200)  ##Botón que ejecuta la unión
     
+    ##Leemos los dataframes que no hayan sido leídos antes
+    get_dataframes()
+    
+    ##Colocamos first & lastrow
+    get_data_bounds(firstrow = selectbox_firstrow, lastrow = selectbox_lastrow)
+    
+    
     ##Bucle que hace la unión
     if button_run:
-        ##Bucle que añaded a la 'ss.unir_loaded_dataframes' los df en caso dee que falte alguno
-        for df_name in ss.unir_loaded_dataframes: ##Recorremos los df almacenados aquí
-            if not isinstance(ss.unir_loaded_dataframes[df_name], pd.DataFrame): ##Revisamos si el valor en esta variable contiene un df
-                df_st_object = dataframes[df_name] ## Obtenemos el archivo streamlit desde dataframes
-                sheet = ss.unir_read_config[df_name] ## Obtenemos la hoja configurada
-                ##Leemos, limpiamos df y lo colocamos en la lista de df
-                df = core.load_file(df_st_object, hoja=sheet)
-                core_object = core.ReporteDf(df, name=df_name).fix_header()
-                core_object.fix_dates()
-                core_object.fix_numbers()
-                ss.unir_loaded_dataframes[df_name] = core_object.df
-
         ##Prepara para unir  
         dfs_para_unir = []
         for nombre_archivo, df in ss.unir_loaded_dataframes.items():
