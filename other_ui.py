@@ -3,7 +3,7 @@ import core
 
 
 def obtener_dataframe(texto= None, key=None, label=None,
-        type=["csv","xlsx","xlsm"], accept_multiple_file = False): ##Function that selects a file to work with. 
+        type=["csv","xlsx","xlsm"], accept_multiple_files = False): ##Function that selects a file to work with. 
     """
     Abre un selector de archivos en Streamlit y llama al core para cargar el archivo.
 
@@ -20,7 +20,7 @@ def obtener_dataframe(texto= None, key=None, label=None,
         label,
         type=["csv", "xlsx", "xlsm"],
         key = key,
-        accept_multiple_file = accept_multiple_file
+        accept_multiple_files = accept_multiple_files
         )
     
     
