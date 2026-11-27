@@ -16,38 +16,48 @@ def obtener_dataframe(texto= None, key=None, label=None,
     ss = st.session_state
     if label is None:
         label = "Selecciona el archivo de Excel o CSV"
-    archivo_base = st.file_uploader( ##Devuelve un archivo en memoria.
+    archivo_base = st.file_uploader( ##Devuelve un archivo en memoria
         label,
         type=["csv", "xlsx", "xlsm"],
         key = key,
         accept_multiple_files = accept_multiple_files
-        )
-    
+    )
     
     if not archivo_base:
         st.info("Sube un archivo para continuar") 
         return None, None
     
     archivo_id = getattr(archivo_base, "file_id", None) or getattr(archivo_base, "name", None)
-
+    
     ##Keys:
     df_key = f"df_{key}"
     id_key = f"id_{key}"
     
-    ##Si existe el archivo, no se reele
+    ##Si existe el archivo, no se relee
     if (df_key in ss) and (ss.get(id_key) == archivo_id):
         return ss[df_key], archivo_id
     
     ##Lectura
-    archivo_leido = core.load_file(archivo_base)
-    archivo_id = archivo_base.name
+    if accept_multiple_files == True: ##Si es una lista, lee los diversos df
+        archivo_leido = [core.load_file(archivo) for archivo in archivo_base]
+        archivo_id = [archivo.name for archivo in archivo_base]
+        
+        for i, (df, file_id) in enumerate(zip(archivo_leido, archivo_id)):
+            ss[f"{df_key}_{i}"] = df
+            ss[f"{id_key}_{i}"] = file_id
+        
+    elif accept_multiple_files == False: ##Si es un solo archivo, se lee de manera normal
+        archivo_leido = core.load_file(archivo_base)
+        archivo_id = archivo_base.name
+        ss[df_key] = archivo_leido
+        ss[id_key] = archivo_id
+    else:
+        print("Error inesperado en other_ui, funcion [obtener_dataframe]")
     
-    ss[df_key] = archivo_leido
-    ss[id_key] = archivo_id
     
     return archivo_leido, archivo_id
-    
-    
+#
+#
 def vista_previa(df, n_default=20, titulo=None, key=None, n_max=100, n_min=5):
     """Muestra una vista previa controlada del DataFrame."""
     
