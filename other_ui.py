@@ -2,7 +2,8 @@ import streamlit as st
 import core
 
 
-def obtener_dataframe(texto= None, key=None, label=None): ##Function that selects a file to work with. 
+def obtener_dataframe(texto= None, key=None, label=None,
+        type=["csv","xlsx","xlsm"], accept_multiple_file = False): ##Function that selects a file to work with. 
     """
     Abre un selector de archivos en Streamlit y llama al core para cargar el archivo.
 
@@ -18,7 +19,8 @@ def obtener_dataframe(texto= None, key=None, label=None): ##Function that select
     archivo_base = st.file_uploader( ##Devuelve un archivo en memoria.
         label,
         type=["csv", "xlsx", "xlsm"],
-        key = key
+        key = key,
+        accept_multiple_file = accept_multiple_file
         )
     
     
